@@ -330,9 +330,31 @@ const DATA = {"headers":["Births","Deaths","Natural Increase","Interstate Arriva
 // data injected below
 </script>
 <script>
-fetch('data_compact.json').then(r=>r.json()).then(init).catch(()=>{
-  document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">Could not load data_compact.json — make sure it sits alongside index.html.</p>';
-});
+fetch('data_compact.json')
+  .then(r=>{
+    if(!r.ok) throw new Error('Fetch failed with HTTP status '+r.status+' — data_compact.json was not found at this URL.');
+    return r.json();
+  })
+  .then(json=>{
+    try{
+      init(json);
+    }catch(e){
+      showError('Dashboard failed to set up after loading the data. Technical detail: '+ (e && e.message ? e.message : e));
+      console.error(e);
+    }
+  })
+  .catch(e=>{
+    showError('Could not load data_compact.json. Technical detail: ' + (e && e.message ? e.message : e));
+    console.error(e);
+  });
+
+function showError(msg){
+  document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;max-width:640px;line-height:1.6;">'
+    + '<h2 style="margin-top:0;">Dashboard could not load</h2>'
+    + '<p>'+msg+'</p>'
+    + '<p style="color:#666;font-size:13px;">Open your browser\'s developer console (Safari: Develop menu → Show JavaScript Console) for the full error.</p>'
+    + '</div>';
+}
 
 let chart, allRows, headers, units, quarterLabels;
 let currentSeries = 0;

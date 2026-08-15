@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Australia Population Change — ABS 3101.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3f4f1;
+    --panel:#ffffff;
+    --ink:#1c2b2b;
+    --ink-soft:#5b6b6a;
+    --line:#d8dcd4;
+    --teal:#0f6b5c;
+    --teal-dim:#e4efec;
+    --amber:#c8862a;
+    --clay:#b5482a;
+    --clay-dim:#f5e6e1;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:24px;
+    padding:22px 28px 18px;
+    border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+  }
+  .brand{display:flex; flex-direction:column; gap:2px;}
+  .brand .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--teal);
+    font-weight:600;
+  }
+  .brand h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:26px;
+    margin:2px 0 0;
+    letter-spacing:-.01em;
+  }
+  .brand .sub{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .source-note{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:right;
+    line-height:1.6;
+    white-space:nowrap;
+  }
+
+  /* ---------- layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:270px 1fr;
+    gap:0;
+    min-height:calc(100vh - 92px);
+  }
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  /* ---------- sidebar / menu ---------- */
+  nav.menu{
+    border-right:1px solid var(--line);
+    padding:18px 12px;
+    overflow-y:auto;
+  }
+  nav.menu .menu-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    padding:4px 10px 10px;
+  }
+  .series-btn{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    text-align:left;
+    padding:9px 10px;
+    border:none;
+    background:transparent;
+    border-radius:8px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    margin-bottom:2px;
+    transition:background .12s ease;
+  }
+  .series-btn:hover{background:var(--teal-dim);}
+  .series-btn:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+  .series-btn.active{background:var(--teal); color:#fff;}
+  .series-btn.active .spark rect{fill:rgba(255,255,255,.85);}
+  .series-btn.active .series-unit{color:rgba(255,255,255,.75);}
+  .series-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--line);
+    flex:0 0 auto;
+  }
+  .series-btn.active .series-dot{background:#fff;}
+  .series-text{flex:1; min-width:0;}
+  .series-name{
+    font-size:13px;
+    font-weight:500;
+    line-height:1.3;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .series-unit{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+  }
+  .spark{flex:0 0 auto;}
+
+  /* ---------- main ---------- */
+  main{padding:22px 28px 40px;}
+
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    flex-wrap:wrap;
+    margin-bottom:18px;
+  }
+  .chart-title-block h2{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:20px;
+    margin:0 0 2px;
+  }
+  .chart-title-block .desc{
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+
+  .range-controls{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .range-controls select{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    padding:7px 10px;
+    border:1px solid var(--line);
+    border-radius:7px;
+    background:var(--panel);
+    color:var(--ink);
+  }
+  .range-controls select:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+  .range-arrow{color:var(--ink-soft); font-size:12px;}
+
+  .chips{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    padding:6px 11px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition:all .12s ease;
+  }
+  .chip:hover{border-color:var(--teal); color:var(--teal);}
+  .chip.active{background:var(--ink); border-color:var(--ink); color:#fff;}
+  .chip:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+
+  /* ---------- stat cards ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+    margin-bottom:18px;
+  }
+  @media (max-width:700px){ .stats{grid-template-columns:repeat(2,1fr);} }
+  .stat-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:13px 15px;
+  }
+  .stat-card .k{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .stat-card .v{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:20px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .stat-card .v.pos{color:var(--teal);}
+  .stat-card .v.neg{color:var(--clay);}
+  .stat-card .v small{font-size:12px; font-weight:500; color:var(--ink-soft);}
+
+  /* ---------- chart panel ---------- */
+  .chart-panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 18px 10px;
+  }
+  .chart-scroll{
+    overflow-x:auto;
+    padding-bottom:6px;
+  }
+  #chartCanvasWrap{
+    position:relative;
+    height:420px;
+  }
+  .chart-footnote{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px solid var(--line);
+  }
+
+  ::-webkit-scrollbar{height:8px; width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="eyebrow">ABS · Cat. No. 3101.0</span>
+    <h1>National Population Change</h1>
+    <div class="sub">Quarterly series, Australia — select a measure from the menu, filter by quarter</div>
+  </div>
+  <div class="source-note">Source: Australian Bureau of Statistics<br>© Commonwealth of Australia 2026</div>
+</header>
+
+<div class="layout">
+  <nav class="menu" id="menu" aria-label="Data series">
+    <div class="menu-label">Series</div>
+    <div id="menuList"></div>
+  </nav>
+
+  <main>
+    <div class="controls">
+      <div class="chart-title-block">
+        <h2 id="chartTitle">Births</h2>
+        <div class="desc" id="chartDesc">Australia · quarterly, original series</div>
+      </div>
+      <div class="range-controls">
+        <select id="fromSelect" aria-label="From quarter"></select>
+        <span class="range-arrow">→</span>
+        <select id="toSelect" aria-label="To quarter"></select>
+      </div>
+    </div>
+
+    <div class="chips" id="chips" style="margin-bottom:18px;">
+      <button class="chip" data-years="5">Last 5 yrs</button>
+      <button class="chip" data-years="10">Last 10 yrs</button>
+      <button class="chip" data-years="20">Last 20 yrs</button>
+      <button class="chip" data-years="all">All time</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="k">Latest quarter</div>
+        <div class="v" id="statLatest">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">Change on prior qtr</div>
+        <div class="v" id="statQoQ">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">Change on year ago</div>
+        <div class="v" id="statYoY">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">Quarters shown</div>
+        <div class="v" id="statCount">–</div>
+      </div>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-scroll">
+        <div id="chartCanvasWrap">
+          <canvas id="chart"></canvas>
+        </div>
+      </div>
+      <div class="chart-footnote" id="chartFootnote">
+        Units: '000 persons · ABS Time Series Workbook, Table 1
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const DATA = {"headers":["Births","Deaths","Natural Increase","Interstate Arrivals","Interstate Departures","Overseas Arrivals","Overseas Departures","Net Permanent and Long Term Movement","Migration Adjustment","Net Overseas Migration","Estimated Resident Population (ERP)","ERP Change Over Previous Year","Percentage ERP Change Over Previous Year"],"units":["000","000","000","000","000","000","000","000","000","000","000","000","Percent"],"rows":null};
+
+// data injected below
+</script>
+<script>
+fetch('data_compact.json').then(r=>r.json()).then(init).catch(()=>{
+  document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">Could not load data_compact.json — make sure it sits alongside index.html.</p>';
+});
+
+let chart, allRows, headers, units, quarterLabels;
+let currentSeries = 0;
+let fromIdx = 0, toIdx = 0;
+
+function fmtQuarter(iso){
+  const d = new Date(iso+'T00:00:00');
+  const q = Math.floor(d.getMonth()/3)+1;
+  return 'Q'+q+' '+d.getFullYear();
+}
+
+function unitLabel(u){
+  if(u==='Percent') return '%';
+  if(u==='000') return "'000 persons";
+  return u;
+}
+
+function buildSparkline(values){
+  const w=54, h=20, n=values.length;
+  const max = Math.max(...values.map(v=>Math.abs(v||0)), 1);
+  const barW = w/n - 1;
+  let bars='';
+  values.forEach((v,i)=>{
+    const val = v||0;
+    const bh = Math.max(1, Math.abs(val)/max * (h-2));
+    const x = i*(w/n);
+    const y = h-bh;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="#c3cbc6"></rect>`;
+  });
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${bars}</svg>`;
+}
+
+function init(json){
+  headers = json.headers;
+  units = json.units;
+  allRows = json.rows;
+  quarterLabels = allRows.map(r=>fmtQuarter(r[0]));
+
+  // build menu
+  const menuList = document.getElementById('menuList');
+  headers.forEach((h,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'series-btn' + (i===0?' active':'');
+    btn.setAttribute('role','tab');
+    btn.dataset.idx = i;
+    const last12 = allRows.slice(-12).map(r=>r[i+1]);
+    btn.innerHTML = `
+      <span class="series-dot"></span>
+      <span class="series-text">
+        <div class="series-name">${h}</div>
+        <div class="series-unit">${unitLabel(units[i])}</div>
+      </span>
+      ${buildSparkline(last12)}
+    `;
+    btn.addEventListener('click', ()=>selectSeries(i));
+    menuList.appendChild(btn);
+  });
+
+  // build from/to selects
+  const fromSel = document.getElementById('fromSelect');
+  const toSel = document.getElementById('toSelect');
+  quarterLabels.forEach((q,i)=>{
+    const o1 = document.createElement('option'); o1.value=i; o1.textContent=q; fromSel.appendChild(o1);
+    const o2 = document.createElement('option'); o2.value=i; o2.textContent=q; toSel.appendChild(o2);
+  });
+  fromIdx = 0;
+  toIdx = allRows.length-1;
+  fromSel.value = fromIdx;
+  toSel.value = toIdx;
+
+  fromSel.addEventListener('change', ()=>{
+    fromIdx = parseInt(fromSel.value);
+    if(fromIdx > toIdx){ toIdx = fromIdx; toSel.value = toIdx; }
+    clearChipActive();
+    render();
+  });
+  toSel.addEventListener('change', ()=>{
+    toIdx = parseInt(toSel.value);
+    if(toIdx < fromIdx){ fromIdx = toIdx; fromSel.value = fromIdx; }
+    clearChipActive();
+    render();
+  });
+
+  document.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      const yrs = chip.dataset.years;
+      if(yrs==='all'){ fromIdx = 0; }
+      else { fromIdx = Math.max(0, allRows.length - (parseInt(yrs)*4)); }
+      toIdx = allRows.length-1;
+      fromSel.value = fromIdx;
+      toSel.value = toIdx;
+      render();
+    });
+  });
+
+  const ctx = document.getElementById('chart').getContext('2d');
+  chart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels:[], datasets:[{
+      data:[],
+      backgroundColor: '#0f6b5c',
+      borderRadius:2,
+      barPercentage:0.82,
+      categoryPercentage:0.9
+    }]},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      animation:{duration:250},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1c2b2b',
+          titleFont:{family:'IBM Plex Mono'},
+          bodyFont:{family:'IBM Plex Mono'},
+          padding:10,
+          callbacks:{
+            label: (item)=>{
+              const u = unitLabel(units[currentSeries]);
+              return item.formattedValue + ' ' + u;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{display:false},
+          ticks:{font:{family:'IBM Plex Mono', size:10}, color:'#5b6b6a', maxRotation:60, minRotation:0, autoSkip:true, autoSkipPadding:14}
+        },
+        y:{
+          grid:{color:'#e7e9e3'},
+          ticks:{font:{family:'IBM Plex Mono', size:10}, color:'#5b6b6a'}
+        }
+      }
+    }
+  });
+
+  render();
+}
+
+function clearChipActive(){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+}
+
+function selectSeries(i){
+  currentSeries = i;
+  document.querySelectorAll('.series-btn').forEach(b=>b.classList.toggle('active', parseInt(b.dataset.idx)===i));
+  render();
+}
+
+function render(){
+  const colIdx = currentSeries+1;
+  const sliceRows = allRows.slice(fromIdx, toIdx+1);
+  const labels = sliceRows.map(r=>fmtQuarter(r[0]));
+  const values = sliceRows.map(r=>r[colIdx]);
+
+  const isNegAllowed = values.some(v=>v!==null && v<0);
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = values;
+  chart.data.datasets[0].backgroundColor = values.map(v=> (v!==null && v<0) ? '#b5482a' : '#0f6b5c');
+  chart.update();
+
+  document.getElementById('chartTitle').textContent = headers[currentSeries];
+  document.getElementById('chartDesc').textContent = `Australia · quarterly, original series · ${unitLabel(units[currentSeries])}`;
+  document.getElementById('chartFootnote').textContent = `Units: ${unitLabel(units[currentSeries])} · ABS Time Series Workbook, Table 1 (3101.0)`;
+
+  // stats
+  const last = values[values.length-1];
+  const prev = values.length>1 ? values[values.length-2] : null;
+  const yearAgo = values.length>4 ? values[values.length-5] : null;
+
+  const nf = (v)=> v===null||v===undefined ? '–' : (units[currentSeries]==='Percent' ? v.toFixed(2)+'%' : v.toLocaleString('en-AU', {maximumFractionDigits:1}));
+
+  document.getElementById('statLatest').innerHTML = `${nf(last)} <small>${labels[labels.length-1]||''}</small>`;
+
+  const qoqEl = document.getElementById('statQoQ');
+  if(last!==null && prev!==null){
+    const diff = last-prev;
+    qoqEl.textContent = (diff>=0?'+':'') + nf(diff);
+    qoqEl.className = 'v ' + (diff>0?'pos':diff<0?'neg':'');
+  } else { qoqEl.textContent='–'; qoqEl.className='v'; }
+
+  const yoyEl = document.getElementById('statYoY');
+  if(last!==null && yearAgo!==null){
+    const diff = last-yearAgo;
+    yoyEl.textContent = (diff>=0?'+':'') + nf(diff);
+    yoyEl.className = 'v ' + (diff>0?'pos':diff<0?'neg':'');
+  } else { yoyEl.textContent='–'; yoyEl.className='v'; }
+
+  document.getElementById('statCount').textContent = values.length;
+
+  // widen scroll area if many bars so labels stay readable
+  const wrap = document.getElementById('chartCanvasWrap');
+  const minWidth = Math.max(600, values.length*26);
+  wrap.style.width = minWidth+'px';
+}
+</script>
+</body>
+</html>
